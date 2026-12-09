@@ -1,0 +1,6 @@
+@library.Readers.Presentation_HostAddress = http://localhost:5014
+
+GET {{library.Readers.Presentation_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
