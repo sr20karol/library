@@ -16,4 +16,6 @@ public interface ILoanService
     Task ReturnLoanAsync(LoanId loanId);
 
     Task<LoanDto?> GetLoanByIdAsync(LoanId loanId);
+
+    Task<IReadOnlyList<LoanDto>> GetAllLoansAsync();
 }

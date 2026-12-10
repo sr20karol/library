@@ -11,13 +11,33 @@ public class Loan
 {
     private readonly List<object> _domainEvents = new();
 
-    private ILoanState _state;
+    private ILoanState _state = new ActiveLoanState();
+    private Loan()
+    {
+        Period = null!;
+    }
 
     public LoanId Id { get; }
     public ReaderId ReaderId { get; }
     public BookCopyId BookCopyId { get; }
 
-    public LoanStatus Status => _state.Status;
+    public LoanStatus Status
+    {
+        get => _state.Status;
+
+        private set
+        {
+            _state = value switch
+            {
+                LoanStatus.Active => new ActiveLoanState(),
+                LoanStatus.Extended => new ExtendedLoanState(),
+                LoanStatus.Overdue => new OverdueLoanState(),
+                LoanStatus.Returned => new ReturnedLoanState(),
+                LoanStatus.Lost => new LostLoanState(),
+                _ => throw new ArgumentOutOfRangeException(nameof(value))
+            };
+        }
+    }
 
     public LoanPeriod Period { get; private set; }
 

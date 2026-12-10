@@ -30,6 +30,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "library.Loans.Application.T
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "library.Readers.Application", "src\services\Readers\library.Readers.Application\library.Readers.Application.csproj", "{39B34032-DDE4-AF44-EF4F-1329EBB93168}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "library.Loans.Infrastructure", "src\services\Loans\library.Loans.Infrastructure\library.Loans.Infrastructure.csproj", "{784FE894-D64E-4031-97A2-A246DC3D32CD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -80,6 +82,10 @@ Global
 		{39B34032-DDE4-AF44-EF4F-1329EBB93168}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{39B34032-DDE4-AF44-EF4F-1329EBB93168}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{39B34032-DDE4-AF44-EF4F-1329EBB93168}.Release|Any CPU.Build.0 = Release|Any CPU
+		{784FE894-D64E-4031-97A2-A246DC3D32CD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{784FE894-D64E-4031-97A2-A246DC3D32CD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{784FE894-D64E-4031-97A2-A246DC3D32CD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{784FE894-D64E-4031-97A2-A246DC3D32CD}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

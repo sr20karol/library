@@ -7,6 +7,7 @@ public interface ILoanRepository
 {
     Task<Loan?> GetByIdAsync(LoanId id);
 
+    Task<IReadOnlyList<Loan>> GetAllAsync();
     Task AddAsync(Loan loan);
 
     Task UpdateAsync(Loan loan);

@@ -81,4 +81,11 @@ public class LoanService : ILoanService
             ExtensionCount = loan.ExtensionCount
         };
     }
+
+    public async Task<IReadOnlyList<LoanDto>> GetAllLoansAsync()
+    {
+        var loans = await _repository.GetAllAsync();
+
+        return loans.Select(MapToDto).ToList();
+    }
 }

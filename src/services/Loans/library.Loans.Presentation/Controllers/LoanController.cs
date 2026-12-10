@@ -64,6 +64,14 @@ public class LoansController : ControllerBase
 
         return Ok(result);
     }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAllLoans()
+    {
+        var result = await _loanService.GetAllLoansAsync();
+
+        return Ok(result);
+    }
 }
 
 public record CreateLoanRequest(

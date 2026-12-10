@@ -1,18 +1,20 @@
 
 using library.Loans.Application.Interfaces;
 using library.Loans.Application.Services;
-using library.Loans.Presentation.Repositories;
 using library.Loans.Domain.Exceptions;
+using library.Loans.Infrastructure;
+using System.Threading.Tasks;
 
 namespace library.Loans.Presentation
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
             builder.Services.AddScoped<ILoanService, LoanService>();
-            builder.Services.AddSingleton<ILoanRepository, InMemoryLoanRepository>();
+            //builder.Services.AddSingleton<ILoanRepository, InMemoryLoanRepository>();
+            builder.Services.AddInfrastructure(builder.Configuration);
 
             // Add services to the container.
 
@@ -22,6 +24,10 @@ namespace library.Loans.Presentation
             builder.Services.AddSwaggerGen();
 
             var app = builder.Build();
+            if (app.Environment.IsDevelopment())
+            {
+                await app.Services.SeedDatabaseAsync();
+            }
 
             app.Use(async (context, next) =>
             {

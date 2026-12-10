@@ -6,7 +6,7 @@ using library.Loans.Domain.Identifiers;
 using library.Loans.Domain.ValueObjects;
 using library.Loans.Domain.Events;
 
-namespace Library.Loans.Domain.Tests.Entities;
+namespace library.Loans.Domain.Tests.Entities;
 
 public class LoanTests
 {
