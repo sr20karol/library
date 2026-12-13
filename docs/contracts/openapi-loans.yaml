@@ -1,0 +1,338 @@
+openapi: 3.1.0
+info:
+  title: library Loans API
+  version: 1.0.0
+  description: >-
+    Kontrakt publiczny (Open Host Service / Published Language) mikroserwisu
+    wypożyczeń Loans (library.Loans) wywoływanego przez pozostałe konteksty
+    systemu library (Catalog, Readers) zgodnie z Mapą Kontekstów.
+servers:
+  - url: http://localhost:5180
+    description: Środowisko lokalne (uruchomienie bezpośrednie)
+  - url: http://library-loans-api:8080
+    description: Sieć wewnętrzna Docker Compose
+tags:
+  - name: Loans
+    description: Tworzenie, odczyt oraz przedłużanie wypożyczeń egzemplarzy
+paths:
+  /api/v1/loans:
+    post:
+      tags:
+        - Loans
+      operationId: issueLoan
+      summary: Rejestruje nowe wypożyczenie egzemplarza książki dla czytelnika
+      description: >-
+        Tworzy agregat Loan w stanie Active na okres LoanPeriod (maksymalnie 90 dni).
+        Operacja jest idempotentna przy przekazaniu tego samego nagłówka Idempotency-Key.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLoanRequest'
+            examples:
+              standardLoan:
+                summary: Standardowe wypożyczenie egzemplarza na 30 dni
+                value:
+                  readerId: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                  bookCopyId: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                  startDate: "2026-12-13T10:00:00Z"
+                  dueDate: "2027-01-12T10:00:00Z"
+      responses:
+        '201':
+          description: Wypożyczenie zostało utworzone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResultDto'
+        '400':
+          description: Błąd walidacji danych wejściowych lub brak nagłówka Idempotency-Key
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Nie znaleziono wskazanego czytelnika lub egzemplarza książki
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Konflikt klucza idempotencji lub egzemplarz jest już wypożyczony
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Naruszenie niezmiennika domenowego (np. okres LoanPeriod przekracza 90 dni)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Usługa wypożyczeń jest tymczasowo niedostępna
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/loans/{loanId}:
+    get:
+      tags:
+        - Loans
+      operationId: getLoanById
+      summary: Pobiera szczegóły oraz aktualny status wypożyczenia po identyfikatorze
+      parameters:
+        - name: loanId
+          in: path
+          required: true
+          description: Unikalny identyfikator wypożyczenia (LoanId)
+          schema:
+            type: string
+            format: uuid
+          examples:
+            sampleLoanId:
+              summary: Przykładowy identyfikator wypożyczenia
+              value: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+      responses:
+        '200':
+          description: Szczegóły i bieżący stan agregatu Loan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResultDto'
+        '400':
+          description: Niepoprawny format identyfikatora loanId
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Wypożyczenie o podanym identyfikatorze nie istnieje
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Konflikt spójności podczas odczytu zasobu
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Zasób w stanie uniemożliwiającym przetworzenie żądania
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Usługa wypożyczeń tymczasowo niedostępna
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/loans/{loanId}/extensions:
+    post:
+      tags:
+        - Loans
+      operationId: extendLoan
+      summary: Przedłuża aktywne wypożyczenie o wskazaną liczbę dni
+      description: >-
+        Wywołuje operację Extend na agregacie Loan. Odrzuca żądanie, jeśli wypożyczenie
+        jest przeterminowane (Overdue), zamknięte (Returned/Lost) lub przekroczono limit przedłużeń.
+      parameters:
+        - name: loanId
+          in: path
+          required: true
+          description: Identyfikator przedłużanego wypożyczenia (LoanId)
+          schema:
+            type: string
+            format: uuid
+          examples:
+            targetLoanId:
+              summary: Identyfikator wypożyczenia do przedłużenia
+              value: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtendLoanRequest'
+            examples:
+              twoWeeksExtension:
+                summary: Przedłużenie wypożyczenia o 14 dni
+                value:
+                  days: 14
+                  notes: "Prośba czytelnika przez panel biblioteczny"
+      responses:
+        '200':
+          description: Wypożyczenie zostało pomyślnie przedłużone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResultDto'
+        '400':
+          description: Niepoprawna liczba dni przedłużenia lub brak Idempotency-Key
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Nie znaleziono wypożyczenia o podanym identyfikatorze
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Konflikt klucza idempotencji lub równoległej modyfikacji wypożyczenia
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Naruszenie reguły domenowej (OverdueLoanCannotBeExtendedException / LoanExtensionNotAllowedException / LoanAlreadyClosedException)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Usługa wypożyczeń tymczasowo niedostępna
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+components:
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unikalny klucz operacji (UUID) chroniący przed duplikacją wypożyczeń i przedłużeń
+      schema:
+        type: string
+        format: uuid
+      examples:
+        idempotencyUuid:
+          summary: Przykładowy klucz idempotencji
+          value: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+  schemas:
+    CreateLoanRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - readerId
+        - bookCopyId
+        - startDate
+        - dueDate
+      properties:
+        readerId:
+          type: string
+          format: uuid
+          description: Silnie typowany identyfikator czytelnika (ReaderId)
+        bookCopyId:
+          type: string
+          format: uuid
+          description: Silnie typowany identyfikator egzemplarza książki (BookCopyId)
+        startDate:
+          type: string
+          format: date-time
+          description: Data rozpoczęcia wypożyczenia (LoanPeriod.StartDate)
+        dueDate:
+          type: string
+          format: date-time
+          description: Planowana data zwrotu (LoanPeriod.DueDate, maksymalnie 90 dni od StartDate)
+    ExtendLoanRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - days
+      properties:
+        days:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 30
+          description: Liczba dni przedłużenia okresu wypożyczenia (musi być większa od 0)
+        notes:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+          description: Opcjonalna notatka dotycząca przedłużenia
+    LoanResultDto:
+      type: object
+      required:
+        - id
+        - readerId
+        - bookCopyId
+        - status
+        - startDate
+        - dueDate
+        - extensionCount
+        - closedReason
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identyfikator wypożyczenia (LoanId)
+        readerId:
+          type: string
+          format: uuid
+        bookCopyId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/LoanStatus'
+        startDate:
+          type: string
+          format: date-time
+        dueDate:
+          type: string
+          format: date-time
+        extensionCount:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 2
+        closedReason:
+          type:
+            - string
+            - 'null'
+          description: Powód zamknięcia wypożyczenia lub null dla aktywnego wypożyczenia
+    LoanStatus:
+      type: string
+      enum:
+        - Active
+        - Extended
+        - Overdue
+        - Returned
+        - Lost
+    ProblemDetails:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - errorCode
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type:
+            - string
+            - 'null'
+        instance:
+          type:
+            - string
+            - 'null'
+        errorCode:
+          type: string
+          description: Kod wyjątku domenowego (DomainException.Code, np. OVERDUE_LOAN_CANNOT_BE_EXTENDED)
