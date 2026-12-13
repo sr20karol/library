@@ -20,8 +20,8 @@ Dokument definiuje automatyczne strażniki architektury (Fitness Functions) dla 
 
 | ID | Nazwa strażnika i typ | Warunek weryfikowalny i próg akceptacji (SLO) | Kiedy się uruchamia i co robi przy naruszeniu? |
 | :--- | :--- | :--- | :--- |
-| **FF-06** | Zgodność kontraktowa HTTP z OpenAPI 3.1 (*Atomowa + Dynamiczna + Wyzwalana*) | 100% żądań i odpowiedzi endpointów `/api/v1/payments/*` (kody statusu HTTP, wymagane pola JSON, ograniczenia typów i format odpowiedzi błędów `application/problem+json`) jest zgodnych ze specyfikacją w `docs/contracts/openapi-payments.yaml`. | Uruchamiana w CI podczas testów integracyjnych/kontraktowych (`WebApplicationFactory` / walidacja schematu). Naruszenie przerywa pipeline i blokuje publikację artefaktu/obrazu. |
-| **FF-07** | Wydajność, niezawodność i idempotentność na granicy sieci (*Holistyczna + Dynamiczna + Ciągła*) | Dla synchronicznego wywołania `POST /api/v1/payments/authorizations`: czas odpowiedzi `p95 < 400 ms`, odsetek błędów `HTTP 5xx < 0,5%` w oknie 5-minutowym oraz `0` zduplikowanych obciążeń przy ponowieniu żądania z tym samym nagłówkiem `Idempotency-Key`. | Weryfikowana w testach integracyjnych/obciążeniowych oraz monitorowana w czasie działania systemu (metryki/telemetria). Przekroczenie progu wyzwala alert i bezpiecznik (`Circuit Breaker`). |
+| **FF-06** | Zgodność kontraktowa HTTP z OpenAPI 3.1 (*Atomowa + Dynamiczna + Wyzwalana*) | 100% żądań i odpowiedzi endpointów `/api/v1/loans/*` (kody statusu HTTP, wymagane pola JSON, ograniczenia typów i format odpowiedzi błędów `application/problem+json`) jest zgodnych ze specyfikacją w `docs/contracts/openapi-loans.yaml`. | Uruchamiana w CI podczas testów integracyjnych/kontraktowych (`WebApplicationFactory` / walidacja schematu). Naruszenie przerywa pipeline i blokuje publikację artefaktu/obrazu. |
+| **FF-07** | Wydajność, niezawodność i idempotentność na granicy sieci (*Holistyczna + Dynamiczna + Ciągła*) | Dla synchronicznych wywołań `POST /api/v1/loans` oraz `POST /api/v1/loans/{loanId}/extensions`: czas odpowiedzi `p95 < 400 ms`, odsetek błędów `HTTP 5xx < 0,5%` w oknie 5-minutowym oraz `0` zduplikowanych wypożyczeń lub przedłużeń przy ponowieniu żądania z tym samym nagłówkiem `Idempotency-Key`. | Weryfikowana w testach integracyjnych/obciążeniowych oraz monitorowana w czasie działania systemu (metryki/telemetria). Przekroczenie progu wyzwala alert i bezpiecznik (`Circuit Breaker`). |
 
 ---
 
@@ -29,37 +29,38 @@ Dokument definiuje automatyczne strażniki architektury (Fitness Functions) dla 
 
 ```mermaid
 flowchart TB
-    subgraph SrcContext["Kontekst źródłowy (np. Loans / Readers)"]
-        SrcDomain["*.Domain\n(Loan, LoanPeriod, ILoanState)\nFF-01: brak EF Core/HTTP/Application/Infra\nFF-02: brak public set, ochrona niezmienników"]
-        SrcApp["*.Application\n(ILoanService, Porty)\nFF-03: brak Infra/Presentation, handlery internal sealed"]
-        SrcAcl["*.Infrastructure.Acl\n(Translator, Adapter)\nFF-04: obce DTO internal, brak wycieku do Domain/App"]
-        SrcDb["Baza / schemat źródłowy\nFF-05: brak FK i JOIN między kontekstami"]
+    subgraph ConsumerContext["Kontekst konsumenta (Readers / Catalog)"]
+        ConsApp["*.Application\n(Porty wyjściowe)\nFF-03: brak Infra/Presentation"]
+        ConsAcl["*.Infrastructure.Acl / Klient HTTP\nFF-04: obce DTO internal, brak wycieku do Domain/App"]
+        ConsDb["Baza / schemat konsumenta\nFF-05: brak FK i JOIN z bazą Loans"]
     end
 
-    Contract["Kontrakt OpenAPI 3.1\ndocs/contracts/openapi-payments.yaml\n(/api/v1/payments/*)"]
+    Contract["Kontrakt OpenAPI 3.1\ndocs/contracts/openapi-loans.yaml\n(/api/v1/loans/*)"]
 
-    subgraph TargetApi["Kontekst docelowy / API płatności"]
-        ApiEndpoint["Endpointy /api/v1/payments/*\nIdempotency-Key + ProblemDetails\nFF-06: 100% zgodności z OpenAPI 3.1"]
-        TargetDb["Baza / schemat docelowy\nFF-05: pełna izolacja danych"]
+    subgraph LoansContext["Kontekst dawcy: Loans (library.Loans.*)"]
+        LoansApi["library.Loans.Presentation\nEndpointy /api/v1/loans/* + ProblemDetails\nFF-06: 100% zgodności z OpenAPI 3.1"]
+        LoansApp["library.Loans.Application\n(ILoanService, LoanService)\nFF-03: brak zależności od Infrastructure/Presentation"]
+        LoansDomain["library.Loans.Domain\n(Loan, LoanPeriod, ILoanState)\nFF-01: brak EF Core/HTTP\nFF-02: brak public set, ochrona niezmienników"]
+        LoansDb["library.Loans.Infrastructure (LoansDbContext)\nFF-05: pełna izolacja schematu bazy"]
     end
 
-    SrcApp --> SrcDomain
-    SrcAcl --> SrcApp
-    SrcDb --> SrcDomain
-    SrcAcl -.->|"FF-05: brak bezpośrednich referencji\nw kodzie między kontekstami"| TargetApi
-    SrcAcl -->|"Wywołanie HTTP zgodne z kontraktem"| Contract
-    Contract --> ApiEndpoint
-    ApiEndpoint --> TargetDb
+    ConsAcl --> ConsApp
+    ConsAcl -.->|"FF-05: brak bezpośrednich referencji\nw kodzie między kontekstami"| LoansDomain
+    ConsAcl -->|"Wywołanie HTTP zgodne z kontraktem"| Contract
+    Contract --> LoansApi
+    LoansApi --> LoansApp
+    LoansApp --> LoansDomain
+    LoansDb --> LoansDomain
 ```
 
 ---
 
 ## 4. Polityka wersjonowania i kompatybilności kontraktu OpenAPI
 
-* **Strategia wersjonowania:** stosujemy wersjonowanie wersji głównej w ścieżce URI (`/api/v1/payments/...`).
+* **Strategia wersjonowania:** stosujemy wersjonowanie wersji głównej w ścieżce URI (`/api/v1/loans/...`).
 * **Zasada kompatybilności wstecznej w `v1`:** w ramach `/api/v1/` dopuszczalne są wyłącznie zmiany bezpieczne wstecznie (dodanie opcjonalnego pola z wartością domyślną w żądaniu, dodanie nowego pola w odpowiedzi, dodanie nowego endpointu).
 * **Zakaz Breaking Changes in-place:** zmiana nazwy lub typu istniejącego pola, usunięcie pola z odpowiedzi lub dodanie nowego wymaganego pola bez wartości domyślnej jest zabronione w `/api/v1/` i wymaga ścieżki *Expand–Contract* oraz nowej wersji `/api/v2/`.
-* **Reguły `Tolerant Reader` dla konsumenta:**
+* **Reguły `Tolerant Reader` dla konsumenta (`Readers` / `Catalog`):**
   * konsument ignoruje nieznane pola dodane w odpowiedzi JSON,
   * konsument używa własnych, minimalnych struktur DTO obejmujących wyłącznie potrzebne pola,
-  * wartości statusów/wyliczeń są mapowane z bezpieczną gałęzią domyślną na wypadek pojawienia się nowej wartości.
+  * wartości statusów (`LoanStatus`) są mapowane z bezpieczną gałęzią domyślną na wypadek pojawienia się nowej wartości.
