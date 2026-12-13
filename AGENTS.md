@@ -4,7 +4,7 @@
 - `docs/architecture/aggregates-and-invariants.md` oraz `docs/architecture/stateDiagram-*.md` – agregaty, stany i niezmienniki.
 - `docs/architecture/context-map.md` – podział na konteksty (`Loans`, `Catalog`, `Readers`), relacje oraz granica ACL.
 - `docs/architecture/fitness-functions.md` – reguły architektoniczne (`FF-01`..`FF-07`) oraz polityka wersjonowania.
-- `docs/contracts/openapi-payments.yaml` – kontrakt HTTP dla operacji płatniczych (`/api/v1/payments/*`).
+- `docs/contracts/openapi-loans.yaml` – kontrakt HTTP dla operacji wypożyczeń (`/api/v1/loans/*`).
 
 ## Zakazy bezwzględne (zgodność z `FF-01`..`FF-05`)
 1. Nie dodawaj zależności do `Microsoft.EntityFrameworkCore`, `Microsoft.AspNetCore`, `System.Net.Http` ani warstw `Application`/`Infrastructure`/`Presentation` w projektach `library.*.Domain`.
