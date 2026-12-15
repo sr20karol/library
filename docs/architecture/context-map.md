@@ -102,9 +102,8 @@ namespace library.Readers.Application.Ports;
 public interface IPaymentGatewayPort
 {
     Task<PaymentResult> ChargeAsync(
-        Guid readerId,
-        decimal amount,
-        string currency,
+        ReaderId readerId,
+        Money amount,
         string paymentToken,
         CancellationToken cancellationToken = default);
 }
