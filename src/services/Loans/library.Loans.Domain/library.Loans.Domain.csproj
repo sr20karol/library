@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SharedKernel\library.SharedKernel\library.SharedKernel.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -3,7 +3,7 @@ using library.Loans.Domain.Identifiers;
 
 namespace library.Loans.Domain.Exceptions;
 
-public class LoanAlreadyClosedException : DomainException
+public sealed class LoanAlreadyClosedException : DomainException
 {
     public LoanId LoanId { get; }
 

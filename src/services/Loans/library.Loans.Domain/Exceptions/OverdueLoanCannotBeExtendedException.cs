@@ -3,7 +3,7 @@ using library.Loans.Domain.Identifiers;
 
 namespace library.Loans.Domain.Exceptions;
 
-public class OverdueLoanCannotBeExtendedException : DomainException
+public sealed class OverdueLoanCannotBeExtendedException : DomainException
 {
     public LoanId LoanId { get; }
 

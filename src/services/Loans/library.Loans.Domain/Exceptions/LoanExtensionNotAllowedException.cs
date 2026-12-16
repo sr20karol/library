@@ -2,7 +2,7 @@
 
 namespace library.Loans.Domain.Exceptions;
 
-public class LoanExtensionNotAllowedException : DomainException
+public sealed class LoanExtensionNotAllowedException : DomainException
 {
     public int MaximumExtensions { get; }
     public int CurrentExtensions { get; }

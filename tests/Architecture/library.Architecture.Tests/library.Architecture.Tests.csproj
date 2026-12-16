@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="NetArchTest.Rules" Version="1.3.2" />
+    <PackageReference Include="xunit" Version="2.5.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\services\Catalog\library.Catalog.Application\library.Catalog.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\services\Catalog\library.Catalog.Domain\library.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\services\Loans\library.Loans.Application\library.Loans.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\services\Loans\library.Loans.Domain\library.Loans.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\services\Loans\library.Loans.Infrastructure\library.Loans.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\services\Readers\library.Readers.Application\library.Readers.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\services\Readers\library.Readers.Domain\library.Readers.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>
