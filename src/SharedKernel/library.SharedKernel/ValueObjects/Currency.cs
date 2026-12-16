@@ -1,12 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿
+namespace library.SharedKernel.ValueObjects;
 
-namespace library.SharedKernel.ValueObjects
+public sealed record Currency
 {
-    internal class Currency
+    public string Code { get; }
+
+    public Currency(string code)
     {
+        if (string.IsNullOrWhiteSpace(code))
+            throw new ArgumentException("Currency code cannot be empty.", nameof(code));
+
+        Code = code.ToUpperInvariant();
     }
 }

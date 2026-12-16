@@ -11,4 +11,6 @@ public interface ILoanRepository
     Task AddAsync(Loan loan);
 
     Task UpdateAsync(Loan loan);
+
+    Task<Loan?> GetByIdReadOnlyAsync(LoanId id);
 }

@@ -40,4 +40,11 @@ internal sealed class EfLoanRepository : ILoanRepository
             .AsNoTracking()
             .ToListAsync();
     }
+
+    public async Task<Loan?> GetByIdReadOnlyAsync(LoanId id)
+    {
+        return await _context.Loans
+            .AsNoTracking()
+            .FirstOrDefaultAsync(loan => loan.Id == id);
+    }
 }

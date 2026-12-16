@@ -4,6 +4,8 @@ using library.Loans.Application.Services;
 using library.Loans.Domain.Exceptions;
 using library.Loans.Infrastructure;
 using System.Threading.Tasks;
+using library.Loans.Application.CQRS.Commands;
+using library.Loans.Application.CQRS.Queries;
 
 namespace library.Loans.Presentation
 {
@@ -12,7 +14,14 @@ namespace library.Loans.Presentation
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-            builder.Services.AddScoped<ILoanService, LoanService>();
+            //builder.Services.AddScoped<ILoanService, LoanService>();
+
+            builder.Services.AddScoped<CreateLoanCommandHandler>();
+            builder.Services.AddScoped<ExtendLoanCommandHandler>();
+            builder.Services.AddScoped<ReturnLoanCommandHandler>();
+
+            builder.Services.AddScoped<GetLoanByIdQueryHandler>();
+            builder.Services.AddScoped<GetAllLoansQueryHandler>();
             //builder.Services.AddSingleton<ILoanRepository, InMemoryLoanRepository>();
             builder.Services.AddInfrastructure(builder.Configuration);
 

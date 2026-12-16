@@ -1,5 +1,5 @@
-﻿using library.Loans.Application.Services;
-using library.Loans.Domain.Identifiers;
+﻿using library.Loans.Application.CQRS.Commands;
+using library.Loans.Application.CQRS.Queries;
 using Microsoft.AspNetCore.Mvc;
 
 namespace library.Loans.Presentation.Controllers;
@@ -8,22 +8,37 @@ namespace library.Loans.Presentation.Controllers;
 [Route("api/[controller]")]
 public class LoansController : ControllerBase
 {
-    private readonly ILoanService _loanService;
+    private readonly CreateLoanCommandHandler _createLoanHandler;
+    private readonly ExtendLoanCommandHandler _extendLoanHandler;
+    private readonly ReturnLoanCommandHandler _returnLoanHandler;
+    private readonly GetLoanByIdQueryHandler _getLoanByIdHandler;
+    private readonly GetAllLoansQueryHandler _getAllLoansHandler;
 
-    public LoansController(ILoanService loanService)
+    public LoansController(
+        CreateLoanCommandHandler createLoanHandler,
+        ExtendLoanCommandHandler extendLoanHandler,
+        ReturnLoanCommandHandler returnLoanHandler,
+        GetLoanByIdQueryHandler getLoanByIdHandler,
+        GetAllLoansQueryHandler getAllLoansHandler)
     {
-        _loanService = loanService;
+        _createLoanHandler = createLoanHandler;
+        _extendLoanHandler = extendLoanHandler;
+        _returnLoanHandler = returnLoanHandler;
+        _getLoanByIdHandler = getLoanByIdHandler;
+        _getAllLoansHandler = getAllLoansHandler;
     }
 
     [HttpPost]
     public async Task<IActionResult> CreateLoan(
         [FromBody] CreateLoanRequest request)
     {
-        var result = await _loanService.CreateLoanAsync(
-            new ReaderId(request.ReaderId),
-            new BookCopyId(request.BookCopyId),
+        var command = new CreateLoanCommand(
+            request.ReaderId,
+            request.BookCopyId,
             request.StartDate,
             request.DueDate);
+
+        var result = await _createLoanHandler.HandleAsync(command);
 
         return CreatedAtAction(
             nameof(GetLoan),
@@ -36,9 +51,9 @@ public class LoansController : ControllerBase
         Guid id,
         [FromBody] ExtendLoanRequest request)
     {
-        await _loanService.ExtendLoanAsync(
-            new LoanId(id),
-            request.Days);
+        var command = new ExtendLoanCommand(id, request.Days);
+
+        await _extendLoanHandler.HandleAsync(command);
 
         return NoContent();
     }
@@ -46,7 +61,9 @@ public class LoansController : ControllerBase
     [HttpPost("{id:guid}/return")]
     public async Task<IActionResult> ReturnLoan(Guid id)
     {
-        await _loanService.ReturnLoanAsync(new LoanId(id));
+        var command = new ReturnLoanCommand(id);
+
+        await _returnLoanHandler.HandleAsync(command);
 
         return NoContent();
     }
@@ -54,13 +71,12 @@ public class LoansController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetLoan(Guid id)
     {
-        var result = await _loanService.GetLoanByIdAsync(
-            new LoanId(id));
+        var query = new GetLoanByIdQuery(id);
+
+        var result = await _getLoanByIdHandler.HandleAsync(query);
 
         if (result is null)
-        {
             return NotFound();
-        }
 
         return Ok(result);
     }
@@ -68,7 +84,9 @@ public class LoansController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAllLoans()
     {
-        var result = await _loanService.GetAllLoansAsync();
+        var query = new GetAllLoansQuery();
+
+        var result = await _getAllLoansHandler.HandleAsync(query);
 
         return Ok(result);
     }
